@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Description</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; padding: 20px; max-width: 900px; margin: 0 auto; color: #333; }
+        h1, h2, h3 { color: #2c3e50; margin-top: 1.5em; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; border: 1px solid #ddd; }
+        code { font-family: Consolas, monospace; background: #f4f4f4; padding: 2px 5px; border-radius: 3px; }
+        pre code { padding: 0; background: transparent; border: none; }
+        hr { border: 0; border-top: 2px solid #ddd; margin: 2em 0; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <textarea id="content" style="display:none;">
+# Dự án: Flash Sale Ticket Booking Platform
+
+## 1. Dự án này là gì?
+
+Đây là một hệ thống backend bán vé sự kiện online, giống các nền tảng bán vé concert, workshop, bóng đá, show âm nhạc, sự kiện offline hoặc hội thảo công nghệ.
+
+Điểm đặc biệt của dự án không chỉ là CRUD sự kiện/vé bình thường, mà là bài toán **flash sale vé**.
+
+Ví dụ thực tế:
+
+```txt
+Một bên tổ chức tạo sự kiện Concert 2026.
+Họ mở bán 10.000 vé lúc 20:00.
+Đúng 20:00 có 100.000 người cùng vào mua.
+Hệ thống phải xử lý sao cho:
+- Không bán quá số lượng vé.
+- Một vé không bị nhiều người mua cùng lúc.
+- User giữ được vé trong vài phút để thanh toán.
+- Nếu user không thanh toán thì vé được trả lại.
+- Backend vẫn xử lý ổn khi nhiều request cùng lúc.
+```
+
+Nói ngắn gọn:
+
+```txt
+Đây là hệ thống bán vé sự kiện có xử lý tranh vé, giữ vé tạm thời,
+thanh toán giả lập, chống oversell và có thể mở rộng bằng Redis/RabbitMQ sau này.
+```
+
+---
+
+# 2. Vì sao dự án này đáng làm?
+
+Dự án này tốt hơn một project CRUD đơn giản vì nó có nghiệp vụ thật.
+
+Nếu làm một project CRUD bình thường, bạn chỉ có:
+
+```txt
+Tạo user
+Tạo event
+Tạo ticket
+Tạo order
+```
+
+Nhưng dự án này có thêm các bài toán backend thực tế:
+
+```txt
+Nhiều người đặt cùng lúc
+Transaction database
+Chống bán quá số lượng vé
+Giữ vé tạm thời
+Hết hạn giữ vé
+Redis lock / Redis TTL
+Rate limit chống spam request
+Trạng thái đơn hàng rõ ràng
+Thanh toán giả lập
+Có thể thêm RabbitMQ xử lý bất đồng bộ
+```
+
+Đây là những thứ khi phỏng vấn backend Java/Spring Boot có thể nói rất tốt.
+
+---
+
+# 3. Người dùng trong hệ thống
+
+Dự án có thể có 3 loại người dùng.
+
+## 3.1. USER
+
+Đây là người mua vé.
+
+USER có thể:
+
+```txt
+Đăng ký tài khoản
+Đăng nhập
+Xem danh sách sự kiện
+Xem chi tiết sự kiện
+Chọn loại vé
+Giữ vé
+Thanh toán giả lập
+Xem booking của mình
+Xem vé đã mua
+Hủy booking nếu còn cho phép
+```
+
+Ví dụ:
+
+```txt
+Nguyễn A đăng nhập.
+A vào xem sự kiện Concert 2026.
+A chọn 2 vé VIP.
+A bấm giữ vé.
+Hệ thống giữ 2 vé đó trong 5 phút.
+A thanh toán thành công.
+Hệ thống xác nhận booking và tạo vé cho A.
+```
+
+---
+
+## 3.2. ORGANIZER
+
+Đây là người hoặc tổ chức tạo sự kiện.
+
+ORGANIZER có thể:
+
+```txt
+Đăng nhập
+Tạo sự kiện
+Cập nhật sự kiện
+Tạo loại vé cho sự kiện
+Cấu hình giá vé
+Cấu hình số lượng vé
+Cấu hình thời gian mở bán
+Mở bán / đóng bán sự kiện
+Xem danh sách booking của sự kiện
+Xem số vé đã bán
+```
+
+Ví dụ:
+
+```txt
+Organizer tạo sự kiện Concert 2026.
+Tạo 3 loại vé:
+- VIP: 500 vé, 5.000.000đ
+- Standard: 2.000 vé, 2.000.000đ
+- Economy: 5.000 vé, 800.000đ
+
+Sau đó đặt giờ mở bán là 20:00 ngày 01/06/2026.
+```
+
+---
+
+## 3.3. ADMIN
+
+ADMIN là người quản trị toàn hệ thống.
+
+ADMIN có thể:
+
+```txt
+Quản lý user
+Quản lý organizer
+Xem tất cả sự kiện
+Khóa user vi phạm
+Khóa sự kiện vi phạm
+Xem thống kê toàn hệ thống
+```
+
+Nhưng giai đoạn đầu bạn chưa cần làm ADMIN phức tạp.
+
+MVP ban đầu chỉ cần:
+
+```txt
+USER
+ORGANIZER
+```
+
+Sau đó mới thêm ADMIN.
+
+---
+
+# 4. Bài toán chính của dự án
+
+## Bài toán 1: Nhiều người tranh cùng một vé
+
+Ví dụ:
+
+```txt
+Ghế A10 chỉ có 1 vé.
+User A bấm giữ vé A10.
+User B cũng bấm giữ vé A10 cùng lúc.
+```
+
+Hệ thống phải đảm bảo:
+
+```txt
+Chỉ một người giữ được vé.
+Người còn lại nhận thông báo vé đã được giữ hoặc đã bán.
+```
+
+Nếu không xử lý tốt, cả 2 user đều có thể đặt thành công cùng một vé. Đây là lỗi nghiêm trọng.
+
+---
+
+## Bài toán 2: Chống oversell
+
+Oversell nghĩa là bán quá số lượng vé.
+
+Ví dụ:
+
+```txt
+Loại vé VIP có 100 vé.
+Nhưng do nhiều request chạy cùng lúc, hệ thống lại bán ra 101 vé.
+```
+
+Dự án phải đảm bảo:
+
+```txt
+Số vé bán ra không bao giờ vượt quá tổng số vé.
+Một vé chỉ thuộc về một booking thành công.
+```
+
+Cách xử lý sau này:
+
+```txt
+Database transaction
+Ticket status
+Redis lock
+Redis atomic operation
+Unique constraint
+Kiểm tra trạng thái trước khi update
+```
+
+---
+
+## Bài toán 3: Giữ vé tạm thời
+
+Khi user bấm đặt vé, không nên bán ngay. Hệ thống nên giữ vé trong một khoảng thời gian, ví dụ 5 phút.
+
+Luồng:
+
+```txt
+User chọn vé
+→ Hệ thống giữ vé trong 5 phút
+→ User thanh toán
+→ Nếu thanh toán thành công thì vé SOLD
+→ Nếu quá 5 phút không thanh toán thì vé AVAILABLE lại
+```
+
+Tại sao cần giữ vé?
+
+Vì user cần thời gian để thanh toán. Trong lúc đó, người khác không được mua vé đang được giữ.
+
+Ví dụ:
+
+```txt
+User A giữ vé VIP-001 trong 5 phút.
+Trong 5 phút đó, User B không thể mua VIP-001.
+Nếu User A không thanh toán, VIP-001 được mở lại.
+```
+
+---
+
+## Bài toán 4: Chống spam request
+
+Trong flash sale, user có thể bấm nút đặt vé liên tục.
+
+Ví dụ:
+
+```txt
+Một user gửi 100 request giữ vé trong 10 giây.
+```
+
+Điều này có thể làm hệ thống quá tải hoặc tạo nhiều booking rác.
+
+Sau này dùng Redis/Memurai để giới hạn:
+
+```txt
+Mỗi user chỉ được gửi tối đa 5 request giữ vé trong 1 phút.
+Nếu vượt quá thì trả lỗi: Too many requests.
+```
+
+---
+
+## Bài toán 5: Xử lý việc phụ bất đồng bộ
+
+Sau khi user giữ vé hoặc thanh toán, hệ thống có thể cần làm thêm:
+
+```txt
+Gửi email
+Gửi thông báo
+Ghi audit log
+Cập nhật thống kê
+```
+
+Những việc này không nên bắt user chờ.
+
+Sau này RabbitMQ sẽ xử lý:
+
+```txt
+User thanh toán thành công
+→ Backend trả kết quả ngay
+→ RabbitMQ xử lý gửi thông báo / ghi log phía sau
+```
+
+Nhưng hiện tại chưa cần làm RabbitMQ vội.
+
+---
+
+# 5. Luồng nghiệp vụ tổng thể
+
+## 5.1. Luồng Organizer tạo sự kiện
+
+```txt
+Organizer đăng nhập
+→ Tạo sự kiện
+→ Nhập tên, mô tả, địa điểm, thời gian diễn ra
+→ Tạo các loại vé
+→ Cấu hình số lượng vé
+→ Cấu hình giá vé
+→ Cấu hình thời gian mở bán
+→ Publish sự kiện
+→ User có thể xem và mua vé
+```
+
+Ví dụ:
+
+```txt
+Event: Concert 2026
+Location: TP.HCM
+Event time: 20:00 ngày 10/06/2026
+
+Ticket types:
+- VIP: 500 vé, 5.000.000đ
+- Standard: 2.000 vé, 2.000.000đ
+- Economy: 5.000 vé, 800.000đ
+
+Sale start: 20:00 ngày 01/06/2026
+Sale end: 23:59 ngày 09/06/2026
+```
+
+---
+
+## 5.2. Luồng User mua vé
+
+```txt
+User đăng nhập
+→ Xem danh sách sự kiện
+→ Chọn sự kiện
+→ Xem các loại vé
+→ Chọn loại vé và số lượng
+→ Bấm giữ vé
+→ Hệ thống kiểm tra còn vé không
+→ Hệ thống giữ vé tạm thời
+→ Tạo booking PENDING_PAYMENT
+→ User thanh toán giả lập
+→ Booking chuyển CONFIRMED
+→ Vé chuyển SOLD
+```
+
+Ví dụ:
+
+```txt
+User A chọn 2 vé VIP.
+Hệ thống kiểm tra VIP còn 10 vé.
+Hệ thống giữ 2 vé cho User A trong 5 phút.
+Tạo booking trạng thái PENDING_PAYMENT.
+User A thanh toán thành công.
+Booking chuyển CONFIRMED.
+2 vé VIP chuyển SOLD.
+```
+
+---
+
+## 5.3. Luồng user không thanh toán
+
+```txt
+User giữ vé
+→ Booking đang PENDING_PAYMENT
+→ Sau 5 phút user không thanh toán
+→ Booking chuyển EXPIRED
+→ Vé được trả lại AVAILABLE
+→ Người khác có thể mua vé đó
+```
+
+Ví dụ:
+
+```txt
+User A giữ vé VIP-001.
+Sau 5 phút không thanh toán.
+Hệ thống hủy quyền giữ vé.
+VIP-001 quay lại trạng thái AVAILABLE.
+```
+
+---
+
+## 5.4. Luồng hết vé
+
+```txt
+User bấm đặt vé
+→ Hệ thống kiểm tra số lượng
+→ Không còn vé
+→ Trả lỗi: Ticket sold out
+```
+
+Ví dụ:
+
+```txt
+VIP chỉ còn 0 vé.
+User bấm mua VIP.
+Backend trả:
+"Loại vé này đã hết."
+```
+
+---
+
+# 6. Các trạng thái quan trọng
+
+## 6.1. Event Status
+
+Sự kiện nên có các trạng thái:
+
+```txt
+DRAFT       : Mới tạo, chưa công khai
+PUBLISHED   : Đã công khai, user có thể xem
+OPEN        : Đang mở bán
+CLOSED      : Đã đóng bán
+SOLD_OUT    : Đã hết vé
+CANCELLED   : Sự kiện bị hủy
+FINISHED    : Sự kiện đã kết thúc
+```
+
+Giai đoạn đầu có thể dùng đơn giản:
+
+```txt
+DRAFT
+PUBLISHED
+CANCELLED
+```
+
+Sau đó mới thêm OPEN, CLOSED, SOLD_OUT, FINISHED.
+
+---
+
+## 6.2. Ticket Status
+
+Nếu bạn quản lý từng vé riêng lẻ, mỗi vé có trạng thái:
+
+```txt
+AVAILABLE   : Vé còn trống
+HELD        : Vé đang được giữ tạm
+SOLD        : Vé đã bán
+CANCELLED   : Vé bị hủy
+```
+
+Ví dụ:
+
+```txt
+VIP-001 đang AVAILABLE.
+User A giữ vé.
+VIP-001 chuyển HELD.
+User A thanh toán thành công.
+VIP-001 chuyển SOLD.
+```
+
+---
+
+## 6.3. Booking Status
+
+Booking là đơn đặt vé.
+
+Trạng thái booking:
+
+```txt
+PENDING_PAYMENT : Đang chờ thanh toán
+CONFIRMED       : Đã xác nhận sau khi thanh toán
+EXPIRED         : Quá hạn thanh toán
+CANCELLED       : User hủy
+FAILED          : Thanh toán thất bại
+```
+
+Luồng chính:
+
+```txt
+PENDING_PAYMENT → CONFIRMED
+```
+
+Luồng hết hạn:
+
+```txt
+PENDING_PAYMENT → EXPIRED
+```
+
+Luồng thất bại:
+
+```txt
+PENDING_PAYMENT → FAILED
+```
+
+---
+
+## 6.4. Payment Status
+
+Thanh toán giả lập có trạng thái:
+
+```txt
+PENDING
+SUCCESS
+FAILED
+EXPIRED
+```
+
+Giai đoạn đầu payment chỉ là fake API, chưa cần tích hợp ngân hàng thật.
+
+Ví dụ:
+
+```txt
+POST /api/payments/{bookingId}/success
+```
+
+Khi gọi API này, hệ thống giả lập thanh toán thành công.
+
+---
+
+# 7. Các module chính trong backend
+
+Dự án nên chia module rõ ràng.
+
+## 7.1. Auth Module
+
+Chức năng:
+
+```txt
+Đăng ký
+Đăng nhập
+Sinh JWT token
+Lấy thông tin user hiện tại
+Phân quyền USER / ORGANIZER / ADMIN
+```
+
+API dự kiến:
+
+```txt
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/auth/me
+```
+
+---
+
+## 7.2. User Module
+
+Chức năng:
+
+```txt
+Quản lý thông tin người dùng
+Lưu email, password, role, trạng thái tài khoản
+```
+
+Thông tin user:
+
+```txt
+id
+fullName
+email
+password
+role
+status
+createdAt
+updatedAt
+```
+
+Role:
+
+```txt
+USER
+ORGANIZER
+ADMIN
+```
+
+---
+
+## 7.3. Event Module
+
+Chức năng:
+
+```txt
+Tạo sự kiện
+Cập nhật sự kiện
+Xem danh sách sự kiện
+Xem chi tiết sự kiện
+Publish / cancel sự kiện
+```
+
+Thông tin event:
+
+```txt
+id
+organizerId
+name
+description
+location
+startTime
+endTime
+saleStartTime
+saleEndTime
+status
+createdAt
+updatedAt
+```
+
+API dự kiến:
+
+```txt
+POST   /api/events
+GET    /api/events
+GET    /api/events/{id}
+PUT    /api/events/{id}
+DELETE /api/events/{id}
+POST   /api/events/{id}/publish
+POST   /api/events/{id}/cancel
+```
+
+---
+
+## 7.4. Ticket Module
+
+Có 2 hướng thiết kế.
+
+### Hướng 1: Quản lý theo loại vé
+
+Ví dụ:
+
+```txt
+VIP: 500 vé
+Standard: 2000 vé
+Economy: 5000 vé
+```
+
+Entity chính là `TicketType`.
+
+Thông tin:
+
+```txt
+id
+eventId
+name
+price
+totalQuantity
+availableQuantity
+soldQuantity
+status
+createdAt
+updatedAt
+```
+
+Hướng này dễ làm hơn, phù hợp giai đoạn đầu.
+
+---
+
+### Hướng 2: Quản lý từng vé riêng lẻ
+
+Ví dụ:
+
+```txt
+VIP-001
+VIP-002
+VIP-003
+A-001
+A-002
+```
+
+Entity chính là `Ticket`.
+
+Thông tin:
+
+```txt
+id
+eventId
+ticketTypeId
+ticketCode
+seatCode
+price
+status
+heldByUserId
+soldToUserId
+createdAt
+updatedAt
+```
+
+Hướng này thực tế hơn nếu có chọn ghế.
+
+---
+
+### Mình khuyên bạn làm thế nào?
+
+Giai đoạn đầu nên làm **TicketType trước** cho dễ.
+
+Tức là user mua theo loại vé:
+
+```txt
+2 vé VIP
+3 vé Standard
+```
+
+Chưa cần chọn ghế cụ thể.
+
+Sau này nâng cấp thì thêm bảng `Ticket` để quản lý từng vé.
+
+---
+
+## 7.5. Booking Module
+
+Booking là đơn đặt vé.
+
+Chức năng:
+
+```txt
+User đặt vé
+User xem booking của mình
+User hủy booking
+Hệ thống chuyển booking sang expired nếu quá hạn
+```
+
+Thông tin booking:
+
+```txt
+id
+userId
+eventId
+status
+totalAmount
+expiredAt
+createdAt
+updatedAt
+```
+
+Booking item:
+
+```txt
+id
+bookingId
+ticketTypeId
+quantity
+unitPrice
+subtotal
+```
+
+Giai đoạn đầu có thể đơn giản hóa:
+
+```txt
+Một booking chỉ mua một loại vé.
+```
+
+Sau này mở rộng:
+
+```txt
+Một booking có nhiều booking item.
+```
+
+---
+
+## 7.6. Payment Module
+
+Chức năng:
+
+```txt
+Thanh toán giả lập
+Xử lý thanh toán thành công
+Xử lý thanh toán thất bại
+```
+
+API dự kiến:
+
+```txt
+POST /api/payments/{bookingId}/success
+POST /api/payments/{bookingId}/fail
+```
+
+Khi payment success:
+
+```txt
+Booking → CONFIRMED
+Ticket quantity → trừ chính thức
+Tạo vé cho user nếu có UserTicket
+```
+
+Khi payment fail:
+
+```txt
+Booking → FAILED
+Trả lại vé
+```
+
+---
+
+## 7.7. Reservation Module
+
+Đây là phần giữ vé tạm thời.
+
+Giai đoạn đầu chưa cần module riêng cũng được, có thể để logic trong BookingService.
+
+Sau này khi thêm Redis/Memurai, nên tách thành:
+
+```txt
+reservation
+```
+
+Chức năng:
+
+```txt
+Giữ vé tạm thời
+Kiểm tra vé đang bị giữ chưa
+Release vé khi hết hạn
+Release vé khi thanh toán thất bại
+Xác nhận vé khi thanh toán thành công
+```
+
+---
+
+## 7.8. Notification Module
+
+Module này để sau, khi thêm RabbitMQ.
+
+Chức năng:
+
+```txt
+Gửi thông báo giữ vé thành công
+Gửi thông báo thanh toán thành công
+Gửi thông báo booking hết hạn
+```
+
+Giai đoạn đầu chưa cần làm.
+
+---
+
+## 7.9. Audit Module
+
+Module này cũng để sau.
+
+Chức năng:
+
+```txt
+Ghi lại lịch sử hành động:
+- User giữ vé
+- User thanh toán
+- Booking hết hạn
+- Organizer tạo event
+```
+
+Dùng để debug và thể hiện hệ thống chuyên nghiệp hơn.
+
+---
+
+# 8. Công nghệ dùng cho dự án của bạn
+
+Với máy hiện tại, stack nên là:
+
+```txt
+Java 21
+Spring Boot 4.0.6
+Maven
+VS Code
+PostgreSQL local
+Memurai thay Redis
+Spring Web
+Spring Data JPA
+Spring Security
+JWT
+Spring Validation
+Lombok
+Spring Boot Actuator
+Spring Boot DevTools
+```
+
+Chưa dùng ngay:
+
+```txt
+Docker
+RabbitMQ
+Kafka
+Kubernetes
+Microservice
+Payment thật
+```
+
+Sau này thêm:
+
+```txt
+RabbitMQ
+Swagger/OpenAPI
+MapStruct
+Flyway
+JUnit
+Mockito
+Frontend Next.js
+```
+
+---
+
+# 9. Redis/Memurai dùng để làm gì?
+
+Bạn đã cài Memurai. Memurai dùng tương tự Redis trên Windows.
+
+Trong dự án này, Redis/Memurai dùng cho 4 việc chính.
+
+## 9.1. Giữ vé tạm thời bằng TTL
+
+Key ví dụ:
+
+```txt
+hold:ticket-type:{ticketTypeId}:user:{userId}
+```
+
+Ví dụ:
+
+```txt
+hold:ticket-type:10:user:25 = 2
+TTL = 5 phút
+```
+
+Ý nghĩa:
+
+```txt
+User 25 đang giữ 2 vé của ticket type 10 trong 5 phút.
+```
+
+Sau 5 phút, key tự mất.
+
+---
+
+## 9.2. Chống nhiều người mua vượt số lượng
+
+Key ví dụ:
+
+```txt
+stock:ticket-type:{ticketTypeId}
+```
+
+Ví dụ:
+
+```txt
+stock:ticket-type:10 = 500
+```
+
+Khi user giữ 2 vé:
+
+```txt
+Redis kiểm tra stock còn >= 2 không.
+Nếu còn thì giảm stock tạm thời.
+Nếu không còn thì báo hết vé.
+```
+
+---
+
+## 9.3. Rate limit chống spam
+
+Key ví dụ:
+
+```txt
+rate:booking:user:{userId}
+```
+
+Ví dụ:
+
+```txt
+rate:booking:user:25 = 3
+TTL = 60 giây
+```
+
+Ý nghĩa:
+
+```txt
+User 25 đã gửi 3 request đặt vé trong 1 phút.
+Nếu vượt quá 5 request/phút thì bị chặn.
+```
+
+---
+
+## 9.4. Cache thông tin sự kiện
+
+Key ví dụ:
+
+```txt
+event:{eventId}:detail
+```
+
+Ý nghĩa:
+
+```txt
+Cache thông tin chi tiết event để giảm query PostgreSQL.
+```
+
+Khi nhiều người cùng xem một event hot, cache giúp backend nhẹ hơn.
+
+---
+
+# 10. RabbitMQ dùng để làm gì sau này?
+
+Hiện tại bạn chưa cài RabbitMQ, không sao.
+
+RabbitMQ nên để giai đoạn sau, khi backend chính chạy ổn.
+
+RabbitMQ dùng cho xử lý bất đồng bộ.
+
+Ví dụ:
+
+## Khi giữ vé thành công
+
+Backend publish event:
+
+```txt
+TicketHeldEvent
+```
+
+Consumer xử lý:
+
+```txt
+Gửi thông báo user có 5 phút để thanh toán
+Ghi audit log
+```
+
+---
+
+## Khi thanh toán thành công
+
+Backend publish event:
+
+```txt
+PaymentSucceededEvent
+```
+
+Consumer xử lý:
+
+```txt
+Gửi thông báo mua vé thành công
+Ghi audit log
+Cập nhật thống kê
+```
+
+---
+
+## Khi booking hết hạn
+
+Backend publish event:
+
+```txt
+BookingExpiredEvent
+```
+
+Consumer xử lý:
+
+```txt
+Gửi thông báo booking đã hết hạn
+Ghi audit log
+```
+
+Nhưng giai đoạn đầu, các việc này có thể xử lý trực tiếp trong service, chưa cần RabbitMQ.
+
+---
+
+# 11. Database cần có những bảng nào?
+
+Giai đoạn đầu nên có các bảng chính:
+
+```txt
+users
+events
+ticket_types
+bookings
+booking_items
+payments
+user_tickets
+```
+
+## 11.1. users
+
+Lưu người dùng.
+
+```txt
+id
+full_name
+email
+password
+role
+status
+created_at
+updated_at
+```
+
+---
+
+## 11.2. events
+
+Lưu sự kiện.
+
+```txt
+id
+organizer_id
+name
+description
+location
+start_time
+end_time
+sale_start_time
+sale_end_time
+status
+created_at
+updated_at
+```
+
+---
+
+## 11.3. ticket_types
+
+Lưu loại vé.
+
+```txt
+id
+event_id
+name
+price
+total_quantity
+available_quantity
+sold_quantity
+status
+created_at
+updated_at
+```
+
+Ví dụ:
+
+```txt
+VIP
+Standard
+Economy
+```
+
+---
+
+## 11.4. bookings
+
+Lưu đơn đặt vé.
+
+```txt
+id
+user_id
+event_id
+status
+total_amount
+expired_at
+created_at
+updated_at
+```
+
+---
+
+## 11.5. booking_items
+
+Lưu chi tiết đơn đặt vé.
+
+```txt
+id
+booking_id
+ticket_type_id
+quantity
+unit_price
+subtotal
+```
+
+---
+
+## 11.6. payments
+
+Lưu thanh toán giả lập.
+
+```txt
+id
+booking_id
+amount
+status
+payment_method
+paid_at
+created_at
+updated_at
+```
+
+---
+
+## 11.7. user_tickets
+
+Lưu vé user đã mua sau khi thanh toán thành công.
+
+```txt
+id
+user_id
+booking_id
+event_id
+ticket_type_id
+ticket_code
+status
+created_at
+updated_at
+```
+
+Ví dụ ticket code:
+
+```txt
+EVT2026-VIP-A8F92K
+```
+
+---
+
+# 12. API dự kiến
+
+## Auth API
+
+```txt
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/auth/me
+```
+
+---
+
+## Event API
+
+```txt
+POST   /api/events
+GET    /api/events
+GET    /api/events/{id}
+PUT    /api/events/{id}
+DELETE /api/events/{id}
+POST   /api/events/{id}/publish
+POST   /api/events/{id}/cancel
+```
+
+---
+
+## Ticket Type API
+
+```txt
+POST /api/events/{eventId}/ticket-types
+GET  /api/events/{eventId}/ticket-types
+GET  /api/ticket-types/{id}
+PUT  /api/ticket-types/{id}
+```
+
+---
+
+## Booking API
+
+```txt
+POST /api/bookings
+GET  /api/bookings/my
+GET  /api/bookings/{id}
+POST /api/bookings/{id}/cancel
+```
+
+Request đặt vé ví dụ:
+
+```json
+{
+  "ticketTypeId": 1,
+  "quantity": 2
+}
+```
+
+---
+
+## Payment API
+
+```txt
+POST /api/payments/{bookingId}/success
+POST /api/payments/{bookingId}/fail
+```
+
+---
+
+## My Tickets API
+
+```txt
+GET /api/my-tickets
+GET /api/my-tickets/{id}
+```
+
+---
+
+# 13. Luồng code nên làm theo từng giai đoạn
+
+## Giai đoạn 1: Backend cơ bản, chưa Redis, chưa RabbitMQ
+
+Mục tiêu:
+
+```txt
+Chạy được flow đặt vé đơn giản bằng PostgreSQL.
+```
+
+Làm:
+
+```txt
+Auth
+User
+Event
+TicketType
+Booking
+Payment fake
+```
+
+Flow cần chạy được:
+
+```txt
+Organizer tạo event
+→ Organizer tạo loại vé
+→ User xem event
+→ User đặt vé
+→ Tạo booking PENDING_PAYMENT
+→ User thanh toán giả lập
+→ Booking CONFIRMED
+```
+
+Ở giai đoạn này, chưa cần tối ưu concurrency.
+
+---
+
+## Giai đoạn 2: Thêm Memurai/Redis
+
+Mục tiêu:
+
+```txt
+Chống giữ trùng vé, chống oversell, giữ vé có thời hạn.
+```
+
+Làm:
+
+```txt
+Redis TTL hold ticket
+Redis stock
+Redis rate limit
+Redis cache event
+```
+
+Flow nâng cấp:
+
+```txt
+User đặt vé
+→ Redis kiểm tra stock
+→ Redis giữ vé trong 5 phút
+→ Tạo booking PENDING_PAYMENT
+→ Nếu thanh toán thành công thì confirm
+→ Nếu quá hạn thì release vé
+```
+
+---
+
+## Giai đoạn 3: Booking hết hạn tự động
+
+Mục tiêu:
+
+```txt
+User không thanh toán thì hệ thống tự hủy booking.
+```
+
+Cách làm ban đầu:
+
+```txt
+Dùng Scheduler trong Spring Boot.
+Mỗi 1 phút quét booking PENDING_PAYMENT đã quá expiredAt.
+Chuyển booking sang EXPIRED.
+Trả vé lại available.
+```
+
+Sau này nâng cấp:
+
+```txt
+RabbitMQ delayed queue
+```
+
+---
+
+## Giai đoạn 4: Thêm RabbitMQ
+
+Mục tiêu:
+
+```txt
+Xử lý notification/audit bất đồng bộ.
+```
+
+Làm:
+
+```txt
+Publish TicketHeldEvent
+Publish PaymentSucceededEvent
+Publish BookingExpiredEvent
+NotificationConsumer
+AuditLogConsumer
+```
+
+---
+
+## Giai đoạn 5: Test nhiều request cùng lúc
+
+Mục tiêu:
+
+```txt
+Chứng minh hệ thống không oversell.
+```
+
+Ví dụ test:
+
+```txt
+Tạo ticket type có 100 vé.
+Giả lập 1000 request cùng đặt vé.
+Kết quả đúng:
+- Tối đa 100 request thành công.
+- Các request còn lại thất bại vì hết vé.
+- soldQuantity không vượt quá 100.
+```
+
+---
+
+## Giai đoạn 6: Frontend Next.js
+
+Sau khi backend ổn, làm frontend.
+
+Frontend có thể gồm:
+
+```txt
+Trang đăng nhập / đăng ký
+Trang danh sách sự kiện
+Trang chi tiết sự kiện
+Trang đặt vé
+Trang thanh toán giả lập
+Trang vé của tôi
+Organizer dashboard
+```
+
+---
+
+# 14. MVP đầu tiên nên làm gì?
+
+MVP là bản nhỏ nhất nhưng chạy được nghiệp vụ chính.
+
+MVP đầu tiên của bạn nên gồm:
+
+```txt
+1. Đăng ký / đăng nhập
+2. Role USER / ORGANIZER
+3. Organizer tạo event
+4. Organizer tạo ticket type
+5. User xem danh sách event
+6. User xem chi tiết event
+7. User đặt vé
+8. Tạo booking PENDING_PAYMENT
+9. User thanh toán giả lập
+10. Booking chuyển CONFIRMED
+11. User xem vé đã mua
+```
+
+Chưa cần:
+
+```txt
+RabbitMQ
+Docker
+Kafka
+Payment thật
+Microservice
+Kubernetes
+Waiting room
+QR code
+Frontend phức tạp
+```
+
+---
+
+# 15. Cấu trúc thư mục backend nên dùng
+
+Với Spring Boot, bạn có thể dùng cấu trúc:
+
+```txt
+src/main/java/com/ticketbooking
+│
+├── TicketBookingApplication.java
+│
+├── common
+│   ├── exception
+│   ├── response
+│   ├── security
+│   └── utils
+│
+├── config
+│   ├── SecurityConfig.java
+│   ├── RedisConfig.java
+│   └── WebConfig.java
+│
+├── modules
+│   ├── auth
+│   │   ├── controller
+│   │   ├── dto
+│   │   └── service
+│   │
+│   ├── user
+│   │   ├── entity
+│   │   ├── repository
+│   │   ├── service
+│   │   ├── controller
+│   │   └── dto
+│   │
+│   ├── event
+│   │   ├── entity
+│   │   ├── repository
+│   │   ├── service
+│   │   ├── controller
+│   │   └── dto
+│   │
+│   ├── ticket
+│   │   ├── entity
+│   │   ├── repository
+│   │   ├── service
+│   │   ├── controller
+│   │   └── dto
+│   │
+│   ├── booking
+│   │   ├── entity
+│   │   ├── repository
+│   │   ├── service
+│   │   ├── controller
+│   │   └── dto
+│   │
+│   └── payment
+│       ├── entity
+│       ├── repository
+│       ├── service
+│       ├── controller
+│       └── dto
+│
+└── infrastructure
+    ├── cache
+    ├── lock
+    └── messaging
+```
+
+Hiện tại chưa có RabbitMQ thì `messaging` có thể để trống hoặc chưa tạo.
+
+---
+
+# 16. Thứ tự code thực tế từ bây giờ
+
+Bạn đã tạo project và `/actuator/health` đã `UP`.
+
+Bây giờ nên đi theo thứ tự:
+
+```txt
+Bước 1: Tạo cấu trúc thư mục
+Bước 2: Tạo ApiResponse chung
+Bước 3: Tạo GlobalExceptionHandler
+Bước 4: Tạo User entity
+Bước 5: Tạo Role enum
+Bước 6: Tạo UserRepository
+Bước 7: Làm register
+Bước 8: Làm login + JWT
+Bước 9: Làm Event CRUD
+Bước 10: Làm TicketType CRUD
+Bước 11: Làm Booking cơ bản
+Bước 12: Làm Payment fake
+Bước 13: Thêm Memurai/Redis
+Bước 14: Thêm booking expire
+Bước 15: Sau cùng mới thêm RabbitMQ
+```
+
+Đừng code Redis/RabbitMQ ngay. Làm database flow chạy trước.
+
+---
+
+# 17. Câu mô tả dự án để bạn nhớ
+
+Bạn chỉ cần nhớ câu này:
+
+```txt
+Flash Sale Ticket Booking Platform là hệ thống backend bán vé sự kiện,
+trong đó organizer tạo sự kiện và loại vé, user đăng nhập để giữ vé trong một thời gian ngắn,
+thanh toán giả lập để xác nhận booking, backend đảm bảo không bán quá số lượng vé
+và sau này dùng Redis/Memurai để chống tranh vé, rate limit, giữ vé có TTL,
+RabbitMQ để xử lý thông báo và audit bất đồng bộ.
+```
+
+---
+
+# 18. Cách nói trong CV sau này
+
+Tên dự án:
+
+```txt
+Flash Sale Ticket Booking Platform
+```
+
+Mô tả ngắn:
+
+```txt
+Built a backend system for flash-sale ticket booking, supporting event management,
+temporary ticket reservation, simulated payment, booking expiration,
+Redis-based locking/rate limiting, and asynchronous notification/audit processing.
+```
+
+Bullet point:
+
+```txt
+- Developed REST APIs for user authentication, event management, ticket booking, and simulated payment.
+- Implemented ticket reservation flow with booking status lifecycle: PENDING_PAYMENT, CONFIRMED, EXPIRED, CANCELLED.
+- Used PostgreSQL and JPA transaction management to maintain data consistency.
+- Integrated Redis-compatible Memurai for temporary ticket holding, rate limiting, and event caching.
+- Planned RabbitMQ-based asynchronous notification and audit logging for later scalability.
+- Designed the project as a modular monolith for easier maintenance and future microservice migration.
+```
+
+---
+
+# 19. Kết luận
+
+Dự án này không phải chỉ là “web bán vé”.
+
+Nó là một bài toán backend có nghiệp vụ rõ ràng:
+
+```txt
+Ai tạo sự kiện?
+Ai mua vé?
+Vé có bao nhiêu?
+Khi nhiều người mua cùng lúc thì xử lý sao?
+User giữ vé bao lâu?
+Không thanh toán thì vé đi đâu?
+Thanh toán thành công thì booking đổi trạng thái gì?
+Làm sao đảm bảo không bán quá số lượng vé?
+```
+
+Bạn làm chắc flow này là đã có một project backend rất ổn để học Spring Boot, PostgreSQL, Security, Redis và sau này RabbitMQ.
+    </textarea>
+    <div id="render-result"></div>
+    <script>
+        document.getElementById('render-result').innerHTML = marked.parse(document.getElementById('content').value);
+    </script>
+</body>
+</html>
