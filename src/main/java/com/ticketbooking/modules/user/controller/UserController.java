@@ -1,0 +1,65 @@
+package com.ticketbooking.modules.user.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ticketbooking.common.response.ApiResponse;
+import com.ticketbooking.modules.user.dto.request.UserCreationRequest;
+import com.ticketbooking.modules.user.dto.request.UserUpdateRequest;
+import com.ticketbooking.modules.user.dto.response.UserResponse;
+import com.ticketbooking.modules.user.service.UserService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/users")
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    @PostMapping
+    ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreationRequest request) {
+
+        ApiResponse<UserResponse> response = new ApiResponse<>();
+        response.setResult(userService.createUser(request));
+        return response;
+    }
+
+    @PutMapping("/{id}")
+    ApiResponse<UserResponse> updateUser(@PathVariable String id, @RequestBody @Valid UserUpdateRequest request) {
+        ApiResponse<UserResponse> response = new ApiResponse<>();
+        response.setResult(userService.updateUser(id, request));
+        return response;
+    }
+
+    @GetMapping
+    ApiResponse<List<UserResponse>> getAllUser() {
+        ApiResponse<List<UserResponse>> response = new ApiResponse<>();
+        response.setResult(userService.getAllUser());
+        return response;
+    }
+
+    @GetMapping("/{id}")
+    ApiResponse<UserResponse> getUserById(@PathVariable String id) {
+        ApiResponse<UserResponse> response = new ApiResponse<>();
+        response.setResult(userService.getUserById(id));
+        return response;
+    }
+
+    @DeleteMapping("/{id}")
+    ApiResponse<Void> deleteUser(@PathVariable String id) {
+        ApiResponse<Void> response = new ApiResponse<>();
+        userService.deleteUser(id);
+        return response;
+    }
+}

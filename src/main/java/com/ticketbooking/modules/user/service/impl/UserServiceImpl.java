@@ -1,0 +1,86 @@
+package com.ticketbooking.modules.user.service.impl;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
+import com.ticketbooking.common.exception.BusinessException;
+import com.ticketbooking.common.exception.ErrorCode;
+import com.ticketbooking.modules.user.dto.request.UserCreationRequest;
+import com.ticketbooking.modules.user.dto.request.UserUpdateRequest;
+import com.ticketbooking.modules.user.dto.response.UserResponse;
+import com.ticketbooking.modules.user.entity.User;
+import com.ticketbooking.modules.user.enums.RoleEnum;
+import com.ticketbooking.modules.user.mapper.UserMapper;
+import com.ticketbooking.modules.user.repository.UserRepository;
+import com.ticketbooking.modules.user.service.UserService;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class UserServiceImpl implements UserService {
+
+    private final UserRepository userRepository;
+
+    private final UserMapper userMapper;
+
+    @Override
+    public UserResponse createUser(UserCreationRequest request) {
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+
+        User user = userMapper.toUser(request);
+        user.setRole(RoleEnum.USER);
+        user.setStatus("ACTIVE");
+        user.setCreatedAt(LocalDateTime.now());
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        UserResponse userResponse = userMapper.toUserResponse(user);
+        return userResponse;
+    }
+
+    @Override
+    public UserResponse updateUser(String id, UserUpdateRequest request) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        if (userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+        userMapper.updateUser(user, request);
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        UserResponse userResponse = userMapper.toUserResponse(user);
+        return userResponse;
+    }
+
+    @Override
+    public List<UserResponse> getAllUser() {
+        return userRepository.findAll().stream().map(user -> {
+            UserResponse userResponse = userMapper.toUserResponse(user);
+            return userResponse;
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    public UserResponse getUserById(String id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        UserResponse userResponse = userMapper.toUserResponse(user);
+        return userResponse;
+    }
+
+    @Override
+    public void deleteUser(String id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        userRepository.delete(user);
+    }
+}
