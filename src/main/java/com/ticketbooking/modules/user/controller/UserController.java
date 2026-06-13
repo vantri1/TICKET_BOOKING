@@ -2,7 +2,6 @@ package com.ticketbooking.modules.user.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,47 +18,57 @@ import com.ticketbooking.modules.user.dto.response.UserResponse;
 import com.ticketbooking.modules.user.service.UserService;
 
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/users")
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    UserService userService;
 
     @PostMapping
     ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreationRequest request) {
-
-        ApiResponse<UserResponse> response = new ApiResponse<>();
-        response.setResult(userService.createUser(request));
-        return response;
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.createUser(request))
+                .build();
     }
 
     @PutMapping("/{id}")
     ApiResponse<UserResponse> updateUser(@PathVariable String id, @RequestBody @Valid UserUpdateRequest request) {
-        ApiResponse<UserResponse> response = new ApiResponse<>();
-        response.setResult(userService.updateUser(id, request));
-        return response;
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.updateUser(id, request))
+                .build();
     }
 
     @GetMapping
     ApiResponse<List<UserResponse>> getAllUser() {
-        ApiResponse<List<UserResponse>> response = new ApiResponse<>();
-        response.setResult(userService.getAllUser());
-        return response;
+        return ApiResponse.<List<UserResponse>>builder()
+                .result(userService.getAllUser())
+                .build();
     }
 
     @GetMapping("/{id}")
     ApiResponse<UserResponse> getUserById(@PathVariable String id) {
-        ApiResponse<UserResponse> response = new ApiResponse<>();
-        response.setResult(userService.getUserById(id));
-        return response;
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.getUserById(id))
+                .build();
+    }
+
+    @GetMapping("/me")
+    ApiResponse<UserResponse> getMyInfo() {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.getMyInfo())
+                .build();
     }
 
     @DeleteMapping("/{id}")
     ApiResponse<Void> deleteUser(@PathVariable String id) {
-        ApiResponse<Void> response = new ApiResponse<>();
         userService.deleteUser(id);
-        return response;
+        return ApiResponse.<Void>builder()
+                .build();
     }
 }

@@ -15,5 +15,7 @@ public interface UserService {
 
     UserResponse getUserById(String id);
 
+    UserResponse getMyInfo();
+
     void deleteUser(String id);
 }

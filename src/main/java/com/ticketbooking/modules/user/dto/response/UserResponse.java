@@ -1,25 +1,31 @@
 package com.ticketbooking.modules.user.dto.response;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 import com.ticketbooking.modules.user.enums.RoleEnum;
 
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserResponse {
-    private String id;
-    private String firstName;
-    private String lastName;
-    private String email;
-    private RoleEnum role;
-    private String status;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    String id;
+    String firstName;
+    String lastName;
+    String email;
+    Set<RoleEnum> roles;
+    // Lấy password tạm để test, sau này xoá
+    String password;
+    String status;
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
 }

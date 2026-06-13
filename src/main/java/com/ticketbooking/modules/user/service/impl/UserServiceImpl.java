@@ -1,9 +1,13 @@
 package com.ticketbooking.modules.user.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ticketbooking.common.exception.BusinessException;
@@ -17,15 +21,20 @@ import com.ticketbooking.modules.user.mapper.UserMapper;
 import com.ticketbooking.modules.user.repository.UserRepository;
 import com.ticketbooking.modules.user.service.UserService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class UserServiceImpl implements UserService {
 
-    private final UserRepository userRepository;
+    UserRepository userRepository;
 
-    private final UserMapper userMapper;
+    UserMapper userMapper;
+
+    PasswordEncoder passwordEncoder;
 
     @Override
     public UserResponse createUser(UserCreationRequest request) {
@@ -35,7 +44,13 @@ public class UserServiceImpl implements UserService {
         }
 
         User user = userMapper.toUser(request);
-        user.setRole(RoleEnum.USER);
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        HashSet<RoleEnum> roles = new HashSet<>();
+        roles.add(RoleEnum.USER);
+        user.setRoles(roles);
+
         user.setStatus("ACTIVE");
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
@@ -62,6 +77,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getAllUser() {
         return userRepository.findAll().stream().map(user -> {
             UserResponse userResponse = userMapper.toUserResponse(user);
@@ -73,6 +89,17 @@ public class UserServiceImpl implements UserService {
     public UserResponse getUserById(String id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        UserResponse userResponse = userMapper.toUserResponse(user);
+        return userResponse;
+    }
+
+    @Override
+    public UserResponse getMyInfo() {
+        var context = SecurityContextHolder.getContext();
+        String name = context.getAuthentication().getName();
+
+        User user = userRepository.findByEmail(name).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
         UserResponse userResponse = userMapper.toUserResponse(user);
         return userResponse;
     }

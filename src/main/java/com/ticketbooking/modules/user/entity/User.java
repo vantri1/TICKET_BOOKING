@@ -1,6 +1,7 @@
 package com.ticketbooking.modules.user.entity;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 import com.ticketbooking.modules.user.enums.RoleEnum;
 
@@ -9,27 +10,32 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name = "app_user")
+@Table(name = "tk_user")
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
-    private String firstName;
-    private String lastName;
-    private String password;
-    private String email;
-    private RoleEnum role;
-    private String status;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    String id;
+    String firstName;
+    String lastName;
+    String password;
+    String email;
+    Set<RoleEnum> roles;
+    String status;
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
 }

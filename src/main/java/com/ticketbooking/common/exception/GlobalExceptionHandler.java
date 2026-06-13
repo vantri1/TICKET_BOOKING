@@ -1,6 +1,7 @@
 package com.ticketbooking.common.exception;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,17 +11,16 @@ import com.ticketbooking.common.response.ApiResponse;
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    // @ExceptionHandler(value = Exception.class)
-    // ResponseEntity<ApiResponse<String>> handleRuntimeException(Exception
-    // exception) {
-    // ErrorCode errorCode = ErrorCode.UNCATEGORIZED_ERROR;
-    // ApiResponse<String> apiResponse = new ApiResponse<>();
+    @ExceptionHandler(value = Exception.class)
+    ResponseEntity<ApiResponse<String>> handleRuntimeException(Exception exception) {
+        ErrorCode errorCode = ErrorCode.UNCATEGORIZED_ERROR;
+        ApiResponse<String> apiResponse = new ApiResponse<>();
 
-    // apiResponse.setCode(errorCode.getCode());
-    // apiResponse.setMessage(errorCode.getMessage());
+        apiResponse.setCode(errorCode.getCode());
+        apiResponse.setMessage(errorCode.getMessage());
 
-    // return ResponseEntity.badRequest().body(apiResponse);
-    // }
+        return ResponseEntity.badRequest().body(apiResponse);
+    }
 
     @ExceptionHandler(value = BusinessException.class)
     ResponseEntity<ApiResponse<String>> handleBusinessException(BusinessException exception) {
@@ -30,7 +30,18 @@ public class GlobalExceptionHandler {
         apiResponse.setCode(errorCode.getCode());
         apiResponse.setMessage(errorCode.getMessage());
 
-        return ResponseEntity.badRequest().body(apiResponse);
+        return ResponseEntity.status(errorCode.getStatusCode()).body(apiResponse);
+    }
+
+    @ExceptionHandler(value = AccessDeniedException.class)
+    ResponseEntity<ApiResponse<String>> handleAccessDeniedException(AccessDeniedException exception) {
+        ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
+        ApiResponse<String> apiResponse = new ApiResponse<>();
+
+        apiResponse.setCode(errorCode.getCode());
+        apiResponse.setMessage(errorCode.getMessage());
+
+        return ResponseEntity.status(errorCode.getStatusCode()).body(apiResponse);
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
