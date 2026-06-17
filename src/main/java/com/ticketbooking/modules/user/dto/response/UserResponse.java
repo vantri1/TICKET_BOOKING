@@ -3,8 +3,6 @@ package com.ticketbooking.modules.user.dto.response;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-import com.ticketbooking.modules.user.enums.RoleEnum;
-
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,7 +20,7 @@ public class UserResponse {
     String firstName;
     String lastName;
     String email;
-    Set<RoleEnum> roles;
+    Set<RoleResponse> roles;
     // Lấy password tạm để test, sau này xoá
     String password;
     String status;

@@ -2,8 +2,6 @@ package com.ticketbooking.modules.user.dto.request;
 
 import java.util.Set;
 
-import com.ticketbooking.modules.user.enums.RoleEnum;
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -35,7 +33,7 @@ public class UserUpdateRequest {
     String email;
 
     @NotNull(message = "ROLE_REQUIRED")
-    Set<RoleEnum> roles;
+    Set<String> roles;
 
     @NotBlank(message = "STATUS_REQUIRED")
     String status;

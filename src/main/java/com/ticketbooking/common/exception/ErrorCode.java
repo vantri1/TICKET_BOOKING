@@ -26,6 +26,9 @@ public enum ErrorCode {
     ROLE_REQUIRED(400, "Role is required", HttpStatus.BAD_REQUEST),
     STATUS_REQUIRED(400, "Status is required", HttpStatus.BAD_REQUEST),
 
+    // Role errors
+    ROLE_NOT_FOUND(404, "Role not found", HttpStatus.NOT_FOUND),
+
     // Authentication error codes
     UNAUTHENTICATED(401, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),

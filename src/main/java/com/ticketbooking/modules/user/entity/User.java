@@ -3,12 +3,11 @@ package com.ticketbooking.modules.user.entity;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-import com.ticketbooking.modules.user.enums.RoleEnum;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -34,7 +33,10 @@ public class User {
     String lastName;
     String password;
     String email;
-    Set<RoleEnum> roles;
+
+    @ManyToMany
+    Set<Role> roles;
+
     String status;
     LocalDateTime createdAt;
     LocalDateTime updatedAt;

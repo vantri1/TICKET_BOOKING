@@ -3,6 +3,7 @@ package com.ticketbooking.modules.user.service.impl;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,9 +16,10 @@ import com.ticketbooking.common.exception.ErrorCode;
 import com.ticketbooking.modules.user.dto.request.UserCreationRequest;
 import com.ticketbooking.modules.user.dto.request.UserUpdateRequest;
 import com.ticketbooking.modules.user.dto.response.UserResponse;
+import com.ticketbooking.modules.user.entity.Role;
 import com.ticketbooking.modules.user.entity.User;
-import com.ticketbooking.modules.user.enums.RoleEnum;
 import com.ticketbooking.modules.user.mapper.UserMapper;
+import com.ticketbooking.modules.user.repository.RoleRepository;
 import com.ticketbooking.modules.user.repository.UserRepository;
 import com.ticketbooking.modules.user.service.UserService;
 
@@ -31,6 +33,8 @@ import lombok.experimental.FieldDefaults;
 public class UserServiceImpl implements UserService {
 
     UserRepository userRepository;
+
+    RoleRepository roleRepository;
 
     UserMapper userMapper;
 
@@ -47,10 +51,11 @@ public class UserServiceImpl implements UserService {
 
         user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        HashSet<RoleEnum> roles = new HashSet<>();
-        roles.add(RoleEnum.USER);
-        user.setRoles(roles);
+        Set<Role> roles = new HashSet<>();
+        roles.add(roleRepository.findById("USER")
+                .orElseThrow(() -> new BusinessException(ErrorCode.ROLE_NOT_FOUND)));
 
+        user.setRoles(roles);
         user.setStatus("ACTIVE");
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
@@ -69,6 +74,10 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         userMapper.updateUser(user, request);
+
+        var roles = roleRepository.findAllById(request.getRoles());
+
+        user.setRoles(new HashSet<>(roles));
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
 

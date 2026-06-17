@@ -7,8 +7,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.ticketbooking.common.exception.BusinessException;
+import com.ticketbooking.common.exception.ErrorCode;
+import com.ticketbooking.modules.user.entity.Role;
 import com.ticketbooking.modules.user.entity.User;
-import com.ticketbooking.modules.user.enums.RoleEnum;
+import com.ticketbooking.modules.user.repository.RoleRepository;
 import com.ticketbooking.modules.user.repository.UserRepository;
 
 import lombok.AccessLevel;
@@ -23,9 +26,9 @@ public class ApplicationInitConfig {
     PasswordEncoder passwordEncoder;
 
     @Bean
-    ApplicationRunner applicationRunner(UserRepository userRepository) {
-        HashSet<RoleEnum> roles = new HashSet<>();
-        roles.add(RoleEnum.ADMIN);
+    ApplicationRunner applicationRunner(UserRepository userRepository, RoleRepository roleRepository) {
+        HashSet<Role> roles = new HashSet<>();
+        roles.add(roleRepository.findById("ADMIN").orElseThrow(() -> new BusinessException(ErrorCode.ROLE_NOT_FOUND)));
         return args -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
                 User user = User.builder()
