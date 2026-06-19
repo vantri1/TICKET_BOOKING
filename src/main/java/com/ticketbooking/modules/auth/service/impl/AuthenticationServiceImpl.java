@@ -5,9 +5,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.StringJoiner;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -26,8 +26,11 @@ import com.ticketbooking.common.exception.BusinessException;
 import com.ticketbooking.common.exception.ErrorCode;
 import com.ticketbooking.modules.auth.dto.request.AuthenticationRequest;
 import com.ticketbooking.modules.auth.dto.request.IntrospectRequest;
+import com.ticketbooking.modules.auth.dto.request.LogoutRequest;
 import com.ticketbooking.modules.auth.dto.response.AuthenticationResponse;
 import com.ticketbooking.modules.auth.dto.response.IntrospectionResponse;
+import com.ticketbooking.modules.auth.entity.InvalidatedToken;
+import com.ticketbooking.modules.auth.repository.InvalidatedTokenRepository;
 import com.ticketbooking.modules.auth.service.AuthenticationService;
 import com.ticketbooking.modules.user.entity.User;
 import com.ticketbooking.modules.user.repository.UserRepository;
@@ -46,6 +49,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     UserRepository userRepository;
 
+    InvalidatedTokenRepository invalidatedTokenRepository;
+
+    PasswordEncoder passwordEncoder;
+
     @NonFinal
     @Value("${jwt.signer-key}")
     protected String SIGNER_KEY;
@@ -54,8 +61,6 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BusinessException(ErrorCode.EMAIL_NOT_FOUND));
-
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
 
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
@@ -74,6 +79,34 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public IntrospectionResponse introspect(IntrospectRequest request) {
         var token = request.getToken();
+        boolean isValid = true;
+
+        try {
+            verifyToken(token);
+        } catch (BusinessException e) {
+            isValid = false;
+        }
+
+        return IntrospectionResponse.builder()
+                .isValid(isValid)
+                .build();
+    }
+
+    @Override
+    public void logout(LogoutRequest request) {
+        JWTClaimsSet claims = verifyToken(request.getToken());
+        String jit = claims.getJWTID();
+        Date expityDate = claims.getExpirationTime();
+
+        InvalidatedToken invalidatedToken = InvalidatedToken.builder()
+                .id(jit)
+                .expiryTime(expityDate)
+                .build();
+
+        invalidatedTokenRepository.save(invalidatedToken);
+    }
+
+    private JWTClaimsSet verifyToken(String token) {
 
         try {
 
@@ -85,12 +118,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
             boolean verified = signedJWT.verify(jwsVerifier);
 
-            return IntrospectionResponse.builder()
-                    .isValid(verified && expityTime.after(new Date()))
-                    .build();
+            if (!(verified && expityTime.after(new Date())))
+                throw new BusinessException(ErrorCode.UNAUTHENTICATED);
 
-        } catch (ParseException | JOSEException e) {
-            log.error("Failed to introspect token", e);
+            if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+                throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+
+            return signedJWT.getJWTClaimsSet();
+
+        } catch (JOSEException | ParseException e) {
+            log.error("Failed to verify token", e);
             throw new BusinessException(ErrorCode.UNAUTHENTICATED);
         }
     }
@@ -104,6 +141,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .issueTime(new Date())
                 .expirationTime(new Date(
                         Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
+                .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
                 .build();
 

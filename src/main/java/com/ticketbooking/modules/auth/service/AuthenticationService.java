@@ -2,6 +2,7 @@ package com.ticketbooking.modules.auth.service;
 
 import com.ticketbooking.modules.auth.dto.request.AuthenticationRequest;
 import com.ticketbooking.modules.auth.dto.request.IntrospectRequest;
+import com.ticketbooking.modules.auth.dto.request.LogoutRequest;
 import com.ticketbooking.modules.auth.dto.response.AuthenticationResponse;
 import com.ticketbooking.modules.auth.dto.response.IntrospectionResponse;
 
@@ -9,4 +10,6 @@ public interface AuthenticationService {
     AuthenticationResponse authenticate(AuthenticationRequest request);
 
     IntrospectionResponse introspect(IntrospectRequest request);
+
+    void logout(LogoutRequest request);
 }
