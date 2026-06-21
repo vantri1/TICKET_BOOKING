@@ -38,3 +38,5 @@ logging:
 
 jwt:
   signer-key: 63379d4cf37cfa1ceba130ed99d4d981b9d1d4a15e48badedb0d7433e524ab6d
+  access-token-expiration: 900 # 15 phút (giây)
+  refresh-token-expiration: 604800 # 7 ngày (giây)

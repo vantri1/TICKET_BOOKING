@@ -30,7 +30,9 @@ import com.ticketbooking.modules.auth.dto.request.LogoutRequest;
 import com.ticketbooking.modules.auth.dto.response.AuthenticationResponse;
 import com.ticketbooking.modules.auth.dto.response.IntrospectionResponse;
 import com.ticketbooking.modules.auth.entity.InvalidatedToken;
+import com.ticketbooking.modules.auth.entity.RefreshToken;
 import com.ticketbooking.modules.auth.repository.InvalidatedTokenRepository;
+import com.ticketbooking.modules.auth.repository.RefreshTokenRepository;
 import com.ticketbooking.modules.auth.service.AuthenticationService;
 import com.ticketbooking.modules.user.entity.User;
 import com.ticketbooking.modules.user.repository.UserRepository;
@@ -51,11 +53,21 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     InvalidatedTokenRepository invalidatedTokenRepository;
 
+    RefreshTokenRepository refreshTokenRepository;
+
     PasswordEncoder passwordEncoder;
 
     @NonFinal
     @Value("${jwt.signer-key}")
     protected String SIGNER_KEY;
+
+    @NonFinal
+    @Value("${jwt.access-token-expiration}")
+    protected long ACCESS_TOKEN_EXPIRATION;
+
+    @NonFinal
+    @Value("${jwt.refresh-token-expiration}")
+    protected long REFRESH_TOKEN_EXPIRATION;
 
     @Override
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
@@ -67,12 +79,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (!authenticated)
             throw new BusinessException(ErrorCode.UNAUTHENTICATED);
 
-        String token = generateToken(user);
+        String accessToken = generateToken(user);
+
+        String refreshTokenId = createRefreshToken(user);
 
         return AuthenticationResponse
                 .builder()
                 .isAuthenticated(authenticated)
-                .token(token)
+                .accessToken(accessToken)
+                .refreshToken(refreshTokenId)
                 .build();
     }
 
@@ -104,6 +119,41 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .build();
 
         invalidatedTokenRepository.save(invalidatedToken);
+    }
+
+    @Override
+    public AuthenticationResponse refresh(String refreshTokenId) {
+        // 1. Tìm refresh token trong DB
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenIdAndRevokedFalse(refreshTokenId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHENTICATED));
+        // 2. Check hết hạn chưa
+        if (refreshToken.getExpiryTime().before(new Date()))
+            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+        // 3. Revoke refresh token cũ (Refresh Token Rotation)
+        // Tại sao? Nếu hacker đánh cắp refresh token cũ, nó đã bị vô hiệu
+        refreshToken.setRevoked(true);
+        refreshTokenRepository.save(refreshToken);
+        // 4. Tạo access token mới + refresh token mới
+        User user = refreshToken.getUser();
+        String newAccessToken = generateToken(user);
+        String newRefreshTokenId = createRefreshToken(user);
+        return AuthenticationResponse.builder()
+                .isAuthenticated(true)
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshTokenId)
+                .build();
+    }
+
+    private String createRefreshToken(User user) {
+        RefreshToken refreshToken = RefreshToken.builder()
+                .tokenId(UUID.randomUUID().toString())
+                .user(user)
+                .expiryTime(new Date(
+                        Instant.now().plus(REFRESH_TOKEN_EXPIRATION, ChronoUnit.SECONDS).toEpochMilli()))
+                .revoked(false)
+                .build();
+        refreshTokenRepository.save(refreshToken);
+        return refreshToken.getTokenId();
     }
 
     private JWTClaimsSet verifyToken(String token) {
@@ -140,7 +190,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .issuer("ticketbooking.com")
                 .issueTime(new Date())
                 .expirationTime(new Date(
-                        Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()))
+                        Instant.now().plus(ACCESS_TOKEN_EXPIRATION, ChronoUnit.SECONDS).toEpochMilli()))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
                 .build();

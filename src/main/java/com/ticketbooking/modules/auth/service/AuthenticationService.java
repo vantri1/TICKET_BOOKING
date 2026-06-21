@@ -12,4 +12,6 @@ public interface AuthenticationService {
     IntrospectionResponse introspect(IntrospectRequest request);
 
     void logout(LogoutRequest request);
+
+    AuthenticationResponse refresh(String refreshTokenId);
 }
