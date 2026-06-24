@@ -32,6 +32,7 @@ public enum ErrorCode {
     // Authentication error codes
     UNAUTHENTICATED(401, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),
+    USERNAME_OR_PASSWORD_INVALID(401, "Username or password invalid", HttpStatus.UNAUTHORIZED),
 
     ;
 

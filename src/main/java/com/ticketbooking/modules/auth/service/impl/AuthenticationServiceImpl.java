@@ -77,7 +77,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated)
-            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+            throw new BusinessException(ErrorCode.USERNAME_OR_PASSWORD_INVALID);
 
         String accessToken = generateToken(user);
 
@@ -193,6 +193,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         Instant.now().plus(ACCESS_TOKEN_EXPIRATION, ChronoUnit.SECONDS).toEpochMilli()))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
+                .claim("userId", user.getId())
                 .build();
 
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
