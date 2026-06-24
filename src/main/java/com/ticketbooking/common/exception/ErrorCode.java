@@ -14,6 +14,11 @@ public enum ErrorCode {
     INVALID_KEY(400, "Invalid message key", HttpStatus.BAD_REQUEST),
     UNCATEGORIZED_ERROR(500, "Uncategorized error", HttpStatus.INTERNAL_SERVER_ERROR),
 
+    // Authentication error codes
+    UNAUTHENTICATED(401, "Unauthenticated", HttpStatus.UNAUTHORIZED),
+    UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),
+    USERNAME_OR_PASSWORD_INVALID(401, "Username or password invalid", HttpStatus.UNAUTHORIZED),
+
     // User error codes
     USER_NOT_FOUND(404, "User not found", HttpStatus.NOT_FOUND),
     EMAIL_NOT_FOUND(404, "Email not found", HttpStatus.NOT_FOUND),
@@ -29,10 +34,18 @@ public enum ErrorCode {
     // Role errors
     ROLE_NOT_FOUND(404, "Role not found", HttpStatus.NOT_FOUND),
 
-    // Authentication error codes
-    UNAUTHENTICATED(401, "Unauthenticated", HttpStatus.UNAUTHORIZED),
-    UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),
-    USERNAME_OR_PASSWORD_INVALID(401, "Username or password invalid", HttpStatus.UNAUTHORIZED),
+    // Event error codes
+    EVENT_NAME_REQUIRED(400, "Event name is required", HttpStatus.BAD_REQUEST),
+    EVENT_NAME_INVALID(400, "Event name must be at least 3 characters", HttpStatus.BAD_REQUEST),
+    EVENT_DESCRIPTION_REQUIRED(400, "Event description is required", HttpStatus.BAD_REQUEST),
+    EVENT_DESCRIPTION_INVALID(400, "Event description must be at least 3 characters", HttpStatus.BAD_REQUEST),
+    EVENT_LOCATION_REQUIRED(400, "Event location is required", HttpStatus.BAD_REQUEST),
+    EVENT_LOCATION_INVALID(400, "Event location must be at least 3 characters", HttpStatus.BAD_REQUEST),
+    EVENT_START_TIME_REQUIRED(400, "Event start time is required", HttpStatus.BAD_REQUEST),
+    EVENT_END_TIME_REQUIRED(400, "Event end time is required", HttpStatus.BAD_REQUEST),
+    EVENT_SALE_START_TIME_REQUIRED(400, "Event sale start time is required", HttpStatus.BAD_REQUEST),
+    EVENT_SALE_END_TIME_REQUIRED(400, "Event sale end time is required", HttpStatus.BAD_REQUEST),
+    EVENT_NOT_FOUND(404, "Event not found", HttpStatus.NOT_FOUND),
 
     ;
 
