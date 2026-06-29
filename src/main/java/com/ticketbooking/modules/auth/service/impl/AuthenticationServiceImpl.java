@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import com.nimbusds.jose.JOSEException;
@@ -122,26 +123,40 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     @Override
+    @Transactional
     public AuthenticationResponse refresh(String refreshTokenId) {
-        // 1. Tìm refresh token trong DB
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenIdAndRevokedFalse(refreshTokenId)
+        RefreshToken refreshToken = refreshTokenRepository.findById(refreshTokenId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHENTICATED));
-        // 2. Check hết hạn chưa
-        if (refreshToken.getExpiryTime().before(new Date()))
+
+        if (refreshToken.isRevoked() || refreshToken.getExpiryTime().before(new Date()))
             throw new BusinessException(ErrorCode.UNAUTHENTICATED);
-        // 3. Revoke refresh token cũ (Refresh Token Rotation)
-        // Tại sao? Nếu hacker đánh cắp refresh token cũ, nó đã bị vô hiệu
-        refreshToken.setRevoked(true);
-        refreshTokenRepository.save(refreshToken);
-        // 4. Tạo access token mới + refresh token mới
+
+        int updated = refreshTokenRepository.revokeByTokenId(refreshTokenId);
+
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+        }
+
         User user = refreshToken.getUser();
         String newAccessToken = generateToken(user);
         String newRefreshTokenId = createRefreshToken(user);
+
         return AuthenticationResponse.builder()
                 .isAuthenticated(true)
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshTokenId)
                 .build();
+    }
+
+    @Override
+    public boolean isTokenRevoked(String token) {
+        try {
+            SignedJWT signedJWT = SignedJWT.parse(token);
+            String jti = signedJWT.getJWTClaimsSet().getJWTID();
+            return invalidatedTokenRepository.existsById(jti);
+        } catch (ParseException e) {
+            return true;
+        }
     }
 
     private String createRefreshToken(User user) {

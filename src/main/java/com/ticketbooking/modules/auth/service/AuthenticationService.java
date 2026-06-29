@@ -14,4 +14,6 @@ public interface AuthenticationService {
     void logout(LogoutRequest request);
 
     AuthenticationResponse refresh(String refreshTokenId);
+
+    boolean isTokenRevoked(String token);
 }

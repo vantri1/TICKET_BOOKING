@@ -14,6 +14,10 @@ import com.ticketbooking.modules.user.entity.User;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, String> {
     Optional<RefreshToken> findByTokenIdAndRevokedFalse(String tokenId);
 
+    @Modifying
+    @Query("UPDATE RefreshToken r SET r.revoked = true WHERE r.tokenId = :tokenId AND r.revoked = false")
+    int revokeByTokenId(@Param("tokenId") String tokenId);
+
     // Logout tất cả thiết bị — revoke hết token của 1 user
     @Modifying
     @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.user = :user AND rt.revoked = false")
