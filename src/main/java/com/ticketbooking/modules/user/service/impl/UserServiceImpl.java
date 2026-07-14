@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -79,6 +78,7 @@ public class UserServiceImpl implements UserService {
 
         user.setRoles(new HashSet<>(roles));
         user.setUpdatedAt(LocalDateTime.now());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(user);
 
         UserResponse userResponse = userMapper.toUserResponse(user);
@@ -103,11 +103,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse getMyInfo() {
-        var context = SecurityContextHolder.getContext();
-        String name = context.getAuthentication().getName();
-
-        User user = userRepository.findByEmail(name).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+    public UserResponse getMyInfo(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         UserResponse userResponse = userMapper.toUserResponse(user);
         return userResponse;

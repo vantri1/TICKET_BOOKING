@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ticketbooking.common.annotation.CurrentUserId;
 import com.ticketbooking.common.response.ApiResponse;
 import com.ticketbooking.modules.user.dto.request.UserCreationRequest;
 import com.ticketbooking.modules.user.dto.request.UserUpdateRequest;
@@ -59,9 +60,9 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    ApiResponse<UserResponse> getMyInfo() {
+    ApiResponse<UserResponse> getMyInfo(@CurrentUserId String userId) {
         return ApiResponse.<UserResponse>builder()
-                .result(userService.getMyInfo())
+                .result(userService.getMyInfo(userId))
                 .build();
     }
 

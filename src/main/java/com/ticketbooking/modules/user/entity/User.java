@@ -1,7 +1,8 @@
 package com.ticketbooking.modules.user.entity;
 
-import java.time.LocalDateTime;
 import java.util.Set;
+
+import com.ticketbooking.common.entity.BaseEntity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -25,7 +26,7 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @Table(name = "tk_user")
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class User {
+public class User extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     String id;
@@ -38,6 +39,4 @@ public class User {
     Set<Role> roles;
 
     String status;
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;
 }
