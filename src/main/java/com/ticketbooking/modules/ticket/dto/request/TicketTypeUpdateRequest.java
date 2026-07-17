@@ -39,8 +39,8 @@ public class TicketTypeUpdateRequest {
     @Min(value = 1, message = "TICKET_TYPE_TOTAL_QUANTITY_INVALID")
     Integer totalQuantity;
 
-    // @NotNull(message = "TICKET_TYPE_STATUS_REQUIRED")
-    // TicketTypeStatusEnum status;
+    @NotNull(message = "TICKET_TYPE_STATUS_REQUIRED")
+    TicketTypeStatusEnum status;
 
     LocalDateTime saleStartTime;
     LocalDateTime saleEndTime;

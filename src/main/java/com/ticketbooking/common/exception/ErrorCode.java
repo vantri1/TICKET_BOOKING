@@ -60,6 +60,15 @@ public enum ErrorCode {
                         HttpStatus.BAD_REQUEST),
         TICKET_TYPE_NOT_FOUND(404, "Ticket type not found", HttpStatus.NOT_FOUND),
         TICKET_TYPE_STATUS_REQUIRED(400, "Ticket type status is required", HttpStatus.BAD_REQUEST),
+
+        // Booking error codes
+        BOOKING_NOT_FOUND(404, "Booking not found", HttpStatus.NOT_FOUND),
+        BOOKING_TICKET_TYPE_NOT_FOUND(404, "Booking ticket type not found", HttpStatus.NOT_FOUND),
+        BOOKING_TICKET_TYPE_QUANTITY_INVALID(400, "Booking ticket type quantity is invalid", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_QUANTITY_REQUIRED(400, "Booking ticket type quantity is required", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_NOT_ON_SALE(400, "Booking ticket type not on sale", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_QUANTITY_NOT_ENOUGH(400, "Booking ticket type quantity not enough", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_NOT_BELONG_TO_EVENT(400, "Booking ticket type not belong to event", HttpStatus.BAD_REQUEST),
         ;
 
         private int code;
