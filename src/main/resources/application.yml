@@ -39,5 +39,12 @@ logging:
 
 jwt:
   signer-key: 63379d4cf37cfa1ceba130ed99d4d981b9d1d4a15e48badedb0d7433e524ab6d
-  access-token-expiration: 900 # 15 phút (giây)
-  refresh-token-expiration: 604800 # 7 ngày (giây)
+  access-token-expiration: 900
+  refresh-token-expiration: 604800
+
+# test
+vnpay:
+  tmn-code: "HOLVWC80"
+  hash-secret: "3S1L6FN23KQHW6B8E1RNRWVNKGLYP98V"
+  pay-url: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+  return-url: "http://localhost:8080/payments/vnpay-return"
