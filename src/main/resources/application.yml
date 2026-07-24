@@ -44,7 +44,7 @@ jwt:
 
 # test
 vnpay:
-  tmn-code: "HOLVWC80"
-  hash-secret: "3S1L6FN23KQHW6B8E1RNRWVNKGLYP98V"
+  tmn-code: "JTZ7TRIW"
+  hash-secret: "6EFOXR0H2KLB863SE213VXM7G2P08T0S"
   pay-url: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
   return-url: "http://localhost:8080/payments/vnpay-return"

@@ -5,6 +5,5 @@ public enum BookingStatusEnum {
     CONFIRMED,
     EXPIRED,
     CANCELLED,
-    FAILED,
-    PAID
+    FAILED
 }

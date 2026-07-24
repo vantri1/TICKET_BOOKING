@@ -251,7 +251,7 @@ public class PaymentServiceImpl implements PaymentService {
                 if ("00".equals(request.getParameter("vnp_TransactionStatus"))) {
                     payment.setStatus(PaymentStatusEnum.SUCCESS);
                     Booking booking = payment.getBooking();
-                    booking.setStatus(BookingStatusEnum.PAID);
+                    booking.setStatus(BookingStatusEnum.CONFIRMED);
                     bookingRepository.save(booking);
                 } else {
                     payment.setStatus(PaymentStatusEnum.FAILED);
