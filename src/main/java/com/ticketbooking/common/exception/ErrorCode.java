@@ -13,11 +13,24 @@ public enum ErrorCode {
         // Common error codes
         INVALID_KEY(400, "Invalid message key", HttpStatus.BAD_REQUEST),
         UNCATEGORIZED_ERROR(500, "Uncategorized error", HttpStatus.INTERNAL_SERVER_ERROR),
-
+        
         // Authentication error codes
         UNAUTHENTICATED(401, "Unauthenticated", HttpStatus.UNAUTHORIZED),
         UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),
         USERNAME_OR_PASSWORD_INVALID(401, "Username or password invalid", HttpStatus.UNAUTHORIZED),
+        
+        // Cloudflare R2 error codes
+        CLOUDFLARE_R2_UPLOAD_FILE_IS_EMPTY(400, "File is empty", HttpStatus.BAD_REQUEST),
+        CLOUDFLARE_R2_UPLOAD_FILE_INVALID_CONTENT_TYPE(400, "File content type is invalid",
+        HttpStatus.BAD_REQUEST),
+        CLOUDFLARE_R2_UPLOAD_FILE_FAILED(500, "Failed to upload file to Cloudflare R2",
+        HttpStatus.INTERNAL_SERVER_ERROR),
+        CLOUDFLARE_R2_DELETE_FILE_FAILED(500, "Failed to delete file from Cloudflare R2",
+        HttpStatus.INTERNAL_SERVER_ERROR),
+        UPLOAD_FILE_TOO_LARGE(400, "File too large", HttpStatus.BAD_REQUEST),
+        
+        // Media file error codes
+        MEDIA_FILE_NOT_FOUND(404, "Media file not found", HttpStatus.NOT_FOUND),
 
         // User error codes
         USER_NOT_FOUND(404, "User not found", HttpStatus.NOT_FOUND),

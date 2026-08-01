@@ -34,3 +34,6 @@ build/
 
 ### Agents ###
 .agents
+
+### Secrets ###
+application-secret.yml

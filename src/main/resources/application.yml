@@ -4,11 +4,17 @@ server:
 spring:
   application:
     name: ticket-booking
+  profiles:
+    include: secret
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
 
   datasource:
     url: jdbc:postgresql://localhost:5432/ticket_booking
     username: postgres
-    password: 123456
+    # password: application-secret.yml
 
   jpa:
     hibernate:
@@ -38,13 +44,20 @@ logging:
     org.hibernate.SQL: DEBUG
 
 jwt:
-  signer-key: 63379d4cf37cfa1ceba130ed99d4d981b9d1d4a15e48badedb0d7433e524ab6d
+  # signer-key: application-secret.yml
   access-token-expiration: 900
   refresh-token-expiration: 604800
 
-# test
 vnpay:
-  tmn-code: "JTZ7TRIW"
-  hash-secret: "6EFOXR0H2KLB863SE213VXM7G2P08T0S"
+  # tmn-code: application-secret.yml
+  # hash-secret: application-secret.yml
   pay-url: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
   return-url: "http://localhost:8080/payments/vnpay-return"
+
+cloudflare:
+  r2:
+    # access-key: application-secret.yml
+    # secret-key: application-secret.yml
+    # endpoint: application-secret.yml
+    bucket-name: "ticket-booking-media"
+    public-url: "https://pub-b84cc19f29a44698b79374f2580ae4e2.r2.dev"
