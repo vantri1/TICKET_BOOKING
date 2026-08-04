@@ -62,7 +62,7 @@ public class R2StorageServiceImpl implements StorageService {
                     .contentType(file.getContentType())
                     .build();
             s3Client.putObject(request, RequestBody.fromFile(tempFile));
-            return r2Properties.getPublicUrl() + "/" + fileKey;
+            return fileKey;
         } catch (Exception e) {
             log.error("Error while uploading file to Cloudflare R2: {}", e.getMessage());
             throw new BusinessException(ErrorCode.CLOUDFLARE_R2_UPLOAD_FILE_FAILED);
