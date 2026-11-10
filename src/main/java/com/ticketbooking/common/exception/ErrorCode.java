@@ -19,6 +19,20 @@ public enum ErrorCode {
         UNAUTHORIZED(403, "You do not have permission", HttpStatus.FORBIDDEN),
         USERNAME_OR_PASSWORD_INVALID(401, "Username or password invalid", HttpStatus.UNAUTHORIZED),
 
+        // Cloudflare R2 error codes
+        CLOUDFLARE_R2_UPLOAD_FILE_IS_EMPTY(400, "File is empty", HttpStatus.BAD_REQUEST),
+        CLOUDFLARE_R2_UPLOAD_FILE_INVALID_CONTENT_TYPE(400, "File content type is invalid",
+                        HttpStatus.BAD_REQUEST),
+        CLOUDFLARE_R2_UPLOAD_FILE_FAILED(500, "Failed to upload file to Cloudflare R2",
+                        HttpStatus.INTERNAL_SERVER_ERROR),
+        CLOUDFLARE_R2_DELETE_FILE_FAILED(500, "Failed to delete file from Cloudflare R2",
+                        HttpStatus.INTERNAL_SERVER_ERROR),
+        UPLOAD_FILE_TOO_LARGE(400, "File too large", HttpStatus.BAD_REQUEST),
+
+        // Media file error codes
+        MEDIA_FILE_NOT_FOUND(404, "Media file not found", HttpStatus.NOT_FOUND),
+        MEDIA_FILE_REQUIRED(400, "Media file is required", HttpStatus.BAD_REQUEST),
+
         // User error codes
         USER_NOT_FOUND(404, "User not found", HttpStatus.NOT_FOUND),
         EMAIL_NOT_FOUND(404, "Email not found", HttpStatus.NOT_FOUND),
@@ -60,6 +74,15 @@ public enum ErrorCode {
                         HttpStatus.BAD_REQUEST),
         TICKET_TYPE_NOT_FOUND(404, "Ticket type not found", HttpStatus.NOT_FOUND),
         TICKET_TYPE_STATUS_REQUIRED(400, "Ticket type status is required", HttpStatus.BAD_REQUEST),
+
+        // Booking error codes
+        BOOKING_NOT_FOUND(404, "Booking not found", HttpStatus.NOT_FOUND),
+        BOOKING_TICKET_TYPE_NOT_FOUND(404, "Booking ticket type not found", HttpStatus.NOT_FOUND),
+        BOOKING_TICKET_TYPE_QUANTITY_INVALID(400, "Booking ticket type quantity is invalid", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_QUANTITY_REQUIRED(400, "Booking ticket type quantity is required", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_NOT_ON_SALE(400, "Booking ticket type not on sale", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_QUANTITY_NOT_ENOUGH(400, "Booking ticket type quantity not enough", HttpStatus.BAD_REQUEST),
+        BOOKING_TICKET_TYPE_NOT_BELONG_TO_EVENT(400, "Booking ticket type not belong to event", HttpStatus.BAD_REQUEST),
         ;
 
         private int code;
