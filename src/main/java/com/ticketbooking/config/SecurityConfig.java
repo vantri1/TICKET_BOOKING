@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 
     private final String[] PUBLIC_POST_ENDPOINTS = {
-            "/users",
+            "/auth/register",
             "/auth/login",
             "/auth/introspect",
             "/auth/logout",

@@ -28,15 +28,19 @@ import com.ticketbooking.common.exception.ErrorCode;
 import com.ticketbooking.modules.auth.dto.request.AuthenticationRequest;
 import com.ticketbooking.modules.auth.dto.request.IntrospectRequest;
 import com.ticketbooking.modules.auth.dto.request.LogoutRequest;
+import com.ticketbooking.modules.auth.dto.request.RegisterRequest;
 import com.ticketbooking.modules.auth.dto.response.AuthenticationResponse;
 import com.ticketbooking.modules.auth.dto.response.IntrospectionResponse;
 import com.ticketbooking.modules.auth.entity.InvalidatedToken;
 import com.ticketbooking.modules.auth.entity.RefreshToken;
+import com.ticketbooking.modules.auth.mapper.AuthMapper;
 import com.ticketbooking.modules.auth.repository.InvalidatedTokenRepository;
 import com.ticketbooking.modules.auth.repository.RefreshTokenRepository;
 import com.ticketbooking.modules.auth.service.AuthenticationService;
+import com.ticketbooking.modules.user.dto.response.UserResponse;
 import com.ticketbooking.modules.user.entity.User;
 import com.ticketbooking.modules.user.repository.UserRepository;
+import com.ticketbooking.modules.user.service.UserService;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +55,10 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthenticationServiceImpl implements AuthenticationService {
 
     UserRepository userRepository;
+
+    UserService userService;
+
+    AuthMapper authMapper;
 
     InvalidatedTokenRepository invalidatedTokenRepository;
 
@@ -69,6 +77,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @NonFinal
     @Value("${jwt.refresh-token-expiration}")
     protected long REFRESH_TOKEN_EXPIRATION;
+
+    @Override
+    @Transactional
+    public UserResponse register(RegisterRequest request) {
+        return userService.createUser(authMapper.toUserCreationRequest(request));
+    }
 
     @Override
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
