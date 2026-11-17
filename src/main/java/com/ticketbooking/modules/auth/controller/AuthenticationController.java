@@ -98,7 +98,7 @@ public class AuthenticationController {
                 .secure(true)
                 .path("/auth")
                 .maxAge(refreshTokenExpiration)
-                .sameSite("Strict")
+                .sameSite("None")
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
@@ -109,7 +109,7 @@ public class AuthenticationController {
                 .secure(true)
                 .path("/auth")
                 .maxAge(0) // 0 = xóa cookie
-                .sameSite("Strict")
+                .sameSite("None")
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
